@@ -42,8 +42,7 @@ async def main(name: str) -> None:
         model=MODELS[name](),
         tools=[get_weather, end_conversation],
         system_prompt=(
-            "You are a friendly voice assistant. Keep replies short. "
-            "When the user says goodbye, call end_conversation."
+            "You are a friendly voice assistant. Keep replies short. When the user says goodbye, call end_conversation."
         ),
     )
     console_io = ConsoleIO(placeholder="Type or speak…")
