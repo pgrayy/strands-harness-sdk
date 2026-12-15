@@ -4,7 +4,7 @@
 #   "strands-agents[bidi,bidi-aec,bidi-google,bidi-io,bidi-openai,bidi-pyaudio] @ git+https://github.com/pgrayy/strands-harness-sdk@bidi-voice-test#subdirectory=strands-py",
 # ]
 # ///
-"""Talk to a bidi model with a weather tool. Type or speak. Press Ctrl+C to quit.
+"""Talk to a bidi model with a weather tool. Type or speak. Say goodbye or press Ctrl+C to quit.
 
 Usage: uv run voice.py nova|gemini|openai
 """
@@ -12,7 +12,7 @@ Usage: uv run voice.py nova|gemini|openai
 import asyncio
 import sys
 
-from strands import tool
+from strands import ToolContext, tool
 from strands.bidi import BidiAgent
 from strands.bidi.io import AudioIO, ConsoleIO
 from strands.bidi.models import BedrockNovaSonicModel, GoogleGeminiLiveModel, OpenAIRealtimeModel
@@ -30,11 +30,21 @@ def get_weather(city: str) -> str:
     return f"It is 72°F and sunny in {city}."
 
 
+@tool(context=True)
+def end_conversation(tool_context: ToolContext[BidiAgent]) -> str:
+    """End the conversation when the user says goodbye or asks to stop."""
+    tool_context.agent.cancel()
+    return "Ending the conversation."
+
+
 async def main(name: str) -> None:
     agent = BidiAgent(
         model=MODELS[name](),
-        tools=[get_weather],
-        system_prompt="You are a friendly voice assistant. Keep replies short.",
+        tools=[get_weather, end_conversation],
+        system_prompt=(
+            "You are a friendly voice assistant. Keep replies short. "
+            "When the user says goodbye, call end_conversation."
+        ),
     )
     console_io = ConsoleIO(placeholder="Type or speak…")
     audio_io = AudioIO(console=console_io, audio_processor=True)
