@@ -28,8 +28,7 @@ async def test_tool_result_reaches_backend_and_voice():
         delegation_config={
             "type": "responses",
             "model_id": "gpt-6-luna",
-            "max_output_tokens": 512,
-            "reasoning": {"effort": "low"},
+            "params": {"max_output_tokens": 512, "reasoning": {"effort": "low"}},
         },
     )
     agent = BidiAgent(

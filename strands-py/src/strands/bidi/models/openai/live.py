@@ -36,6 +36,7 @@ from openai.types.responses.response_input_item_param import ResponseInputItemPa
 from openai.types.responses.response_input_message_content_list_param import ResponseInputContentParam
 from typing_extensions import Unpack, override
 
+from ....models._validation import validate_config_keys
 from ....types.content import Messages, TextBlock
 from ....types.exceptions import ModelThrottledException
 from ....types.media import ImageBlock
@@ -60,7 +61,7 @@ from ...types.events import (
     BidiTranscriptStopEvent,
     BidiUsageEvent,
 )
-from ..configs import AudioConfig, ModelConfig, ModelUpdateConfig, _merge_config
+from ..configs import AudioConfig, ModelConfig, ModelUpdateConfig, _merge_config, _validate_model_config
 from ..model import AudioCapable, BidiModel, ConnectionTimeoutError, Restartable
 from .configs import OpenAILiveAudioConfig, OpenAILiveResponsesDelegationConfig
 
@@ -139,8 +140,18 @@ class OpenAILiveModel(BidiModel, AudioCapable, Restartable):
             client_args: Keyword arguments for ``openai.AsyncOpenAI``.
             **model_config: Shared model configuration. ``model_id`` is required and ``params`` is ignored.
                 Automatic restart is disabled by default.
+
+        Raises:
+            ValueError: If any of the following conditions apply:
+
+                - Required model configuration fields are missing.
+                - ``model_id`` is not a non-empty string.
         """
         warnings.warn("OpenAILiveModel is experimental and may change in future versions.", stacklevel=2)
+
+        _validate_model_config(model_config, ModelConfig)
+        validate_config_keys(delegation_config, OpenAILiveResponsesDelegationConfig)
+        validate_config_keys(audio_config or {}, OpenAILiveAudioConfig)
 
         self._delegation_config = delegation_config
         self._voice = voice
@@ -166,10 +177,12 @@ class OpenAILiveModel(BidiModel, AudioCapable, Restartable):
 
         Raises:
             RuntimeError: If the model is running.
+            ValueError: If ``model_id`` is not a non-empty string.
         """
         if self._started:
             raise RuntimeError("Stop OpenAI Live before updating its configuration")
 
+        _validate_model_config(model_config, ModelUpdateConfig)
         self._model_config = cast(ModelConfig, _merge_config(self._model_config, model_config))
 
     @override
@@ -369,28 +382,25 @@ class OpenAILiveModel(BidiModel, AudioCapable, Restartable):
         return items
 
     def _to_openai_session_delegation(self, system_prompt: str | None, tools: list[ToolSpec] | None) -> Delegation:
+        """Merge delegation ``params`` over the direct options."""
         system_prompt = self._delegation_config.get("system_prompt", system_prompt)
+        responses = {
+            "model": self._delegation_config["model_id"],
+            **({"instructions": system_prompt} if system_prompt is not None else {}),
+            "tools": [
+                {
+                    "type": "function",
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "parameters": tool["inputSchema"]["json"],
+                    "strict": False,
+                }
+                for tool in tools or []
+            ],
+        }
         delegation = {
             "type": self._delegation_config["type"],
-            "responses": {
-                "model": self._delegation_config["model_id"],
-                **({"instructions": system_prompt} if system_prompt is not None else {}),
-                **{
-                    key: value
-                    for key, value in self._delegation_config.items()
-                    if key in ("max_output_tokens", "reasoning", "text", "service_tier")
-                },
-                "tools": [
-                    {
-                        "type": "function",
-                        "name": tool["name"],
-                        "description": tool["description"],
-                        "parameters": tool["inputSchema"]["json"],
-                        "strict": False,
-                    }
-                    for tool in tools or []
-                ],
-            },
+            "responses": _merge_config(responses, self._delegation_config.get("params") or {}),
         }
         return cast(Delegation, delegation)
 

@@ -26,16 +26,10 @@ class OpenAILiveResponsesDelegationConfig(TypedDict, total=False):
         type: Delegation mode. Must be ``responses``.
         model_id: Responses model identifier.
         system_prompt: Responses model instructions. Omission uses the agent's system prompt.
-        max_output_tokens: Maximum output tokens per response.
-        reasoning: Reasoning settings passed through to OpenAI.
-        text: Text generation settings passed through to OpenAI.
-        service_tier: Processing tier for Responses requests.
+        params: Responses delegation settings passed through to OpenAI (e.g., ``max_output_tokens``, ``reasoning``).
     """
 
     type: Required[Literal["responses"]]
     model_id: Required[str]
     system_prompt: str
-    max_output_tokens: int
-    reasoning: dict[str, Any]
-    text: dict[str, Any]
-    service_tier: str
+    params: dict[str, Any] | None

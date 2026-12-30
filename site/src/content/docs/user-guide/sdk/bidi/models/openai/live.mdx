@@ -72,7 +72,8 @@ See the [`OpenAILiveModel` API reference][model-api] for all constructor options
 
 ### Delegation settings
 
-Configure backend reasoning and output through `delegation_config`:
+Pass OpenAI's [Responses delegation settings][delegation] through
+`delegation_config["params"]` to configure backend reasoning and output:
 
 ```python
 from strands.bidi.models import OpenAILiveModel
@@ -82,19 +83,20 @@ model = OpenAILiveModel(
     delegation_config={
         "type": "responses",
         "model_id": "gpt-6-luna",
-        "max_output_tokens": 512,
-        "reasoning": {"effort": "low"},
+        "params": {"max_output_tokens": 512, "reasoning": {"effort": "low"}},
     },
 )
 ```
+
+Use OpenAI's field names inside `params`. `params` takes precedence over direct
+options such as `system_prompt`.
 
 Set `delegation_config["system_prompt"]` to override the agent's system prompt
 for backend reasoning and tool use. Otherwise, both models use the agent's
 prompt. Register tools on `BidiAgent`.
 
-For text settings, service tier, and other options, see
-[`OpenAILiveResponsesDelegationConfig`][delegation-config] and OpenAI's
-[Responses delegation guide][delegation].
+See [`OpenAILiveResponsesDelegationConfig`][delegation-config] for all delegation
+options.
 
 ## Connection restarts
 

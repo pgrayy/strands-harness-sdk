@@ -115,6 +115,28 @@ def test__init__(model, client, recwarn):
     assert tru_config == exp_config
 
 
+@pytest.mark.parametrize("model_config", [{}, {"model_id": None}, {"model_id": ""}, {"model_id": 123}])
+def test__init__rejects_invalid_model_id(client, model_config):
+    with pytest.raises(ValueError, match="model_id"):
+        live.OpenAILiveModel(delegation_config={"type": "responses", "model_id": "responses-model"}, **model_config)
+
+
+@pytest.mark.parametrize(
+    ("config", "invalid_key"),
+    [
+        ({"conection": {}}, "conection"),
+        ({"delegation_config": {"type": "responses", "model_id": "responses-model", "max_tokens": 512}}, "max_tokens"),
+        ({"audio_config": {"sample_rate": 16000, "channels": 2}}, "channels"),
+    ],
+)
+def test__init__warns_on_unknown_keys(client, config, invalid_key):
+    with pytest.warns(UserWarning, match=invalid_key):
+        live.OpenAILiveModel(
+            **{"model_id": "live-model", "delegation_config": {"type": "responses", "model_id": "responses-model"}}
+            | config
+        )
+
+
 def test_get_config_returns_copy(model):
     config = model.get_config()
     config["connection"]["auto_restart"] = True
@@ -144,6 +166,16 @@ async def test_update_config_requires_stopped_model(started_model):
     await started_model.stop()
     started_model.update_config(model_id="another-live-model")
     assert started_model.model_id == "another-live-model"
+
+
+def test_update_config_warns_only_on_new_keys(client):
+    with pytest.warns(UserWarning, match="parms"):
+        model = live.OpenAILiveModel(
+            model_id="live-model", delegation_config={"type": "responses", "model_id": "responses-model"}, parms={}
+        )
+
+    with pytest.warns(UserWarning, match=r"parameters: \['conection'\]\."):
+        model.update_config(conection={})
 
 
 @pytest.mark.parametrize(("audio_config", "sample_rate"), [(None, 24000), ({"sample_rate": 16000}, 16000)])
@@ -194,10 +226,12 @@ async def test_start_configures_audio_delegation_and_history(client, connection,
         delegation_config={
             "type": "responses",
             "model_id": "responses-model",
-            "max_output_tokens": 512,
-            "reasoning": {"effort": "low"},
-            "text": {"verbosity": "low"},
-            "service_tier": "auto",
+            "params": {
+                "max_output_tokens": 512,
+                "reasoning": {"effort": "low"},
+                "text": {"verbosity": "low"},
+                "service_tier": "auto",
+            },
             **({"system_prompt": delegation_prompt} if delegation_prompt else {}),
         },
     )
@@ -243,6 +277,26 @@ async def test_start_configures_audio_delegation_and_history(client, connection,
             },
         }
     )
+
+
+@pytest.mark.asyncio
+async def test_start_applies_delegation_params_last(client, connection):
+    model = live.OpenAILiveModel(
+        model_id="live-model",
+        delegation_config={
+            "type": "responses",
+            "model_id": "responses-model",
+            "params": {"instructions": "From params"},
+        },
+    )
+    await model.start(system_prompt="Voice instructions")
+
+    tru_delegation = connection.session.start.call_args.kwargs["session"]["delegation"]
+    exp_delegation = {
+        "type": "responses",
+        "responses": {"model": "responses-model", "instructions": "From params", "tools": []},
+    }
+    assert tru_delegation == exp_delegation
 
 
 @pytest.mark.asyncio
