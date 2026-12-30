@@ -257,6 +257,14 @@ def test_update_config(model):
     assert tru_config == exp_config
 
 
+def test_update_config_warns_only_on_new_keys(client):
+    with pytest.warns(UserWarning, match="parms"):
+        model = google_live.GoogleGeminiLiveModel(model_id="gemini-live", parms={})
+
+    with pytest.warns(UserWarning, match=r"parameters: \['conection'\]\."):
+        model.update_config(conection={})
+
+
 @pytest.mark.asyncio
 async def test_start(started_model, client, session):
     tru_connect = client.aio.live.connect.call_args

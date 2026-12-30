@@ -161,7 +161,7 @@ class OpenAIRealtimeModel(BidiModel, AudioCapable, Restartable):
                 - ``timeout_s`` exceeds the maximum.
                 - The configured audio formats are unsupported.
         """
-        _validate_model_config(model_config)
+        _validate_model_config(model_config, ModelConfig)
 
         if auth_headers is None:
             self.api_key = api_key if api_key is not None else os.getenv("OPENAI_API_KEY")
@@ -227,11 +227,10 @@ class OpenAIRealtimeModel(BidiModel, AudioCapable, Restartable):
         Raises:
             ValueError: If any of the following conditions apply:
 
-                - The resulting configuration is missing required fields.
                 - ``model_id`` is not a non-empty string.
                 - The configured audio formats are unsupported.
         """
-        _validate_model_config(self._config | model_config)
+        _validate_model_config(model_config, ModelUpdateConfig)
         if "params" in model_config:
             self._validate_audio_params(model_config["params"])
 

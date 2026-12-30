@@ -359,6 +359,16 @@ def test_update_config_warns_on_unknown_keys(model, model_config, invalid_key):
         model.update_config(**model_config)
 
 
+def test_update_config_warns_only_on_new_keys(client):
+    with pytest.warns(UserWarning, match="parms"):
+        model = realtime.OpenAIRealtimeModel(
+            model_id="gpt-realtime", transcription_model_id=None, api_key="key", parms={}
+        )
+
+    with pytest.warns(UserWarning, match=r"parameters: \['conection'\]\."):
+        model.update_config(conection={})
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("options", "env", "exp_headers"),

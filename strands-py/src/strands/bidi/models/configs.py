@@ -136,25 +136,17 @@ class ModelUpdateConfig(TypedDict, total=False):
     connection: ConnectionConfig
 
 
-def _validate_model_config(config: Mapping[str, Any]) -> None:
-    """Validate shared bidirectional model configuration."""
-    missing_keys = ModelConfig.__required_keys__ - config.keys()
+def _validate_model_config(config: Mapping[str, Any], config_class: type[Any]) -> None:
+    """Validate shared bidirectional model configuration against ``ModelConfig`` or ``ModelUpdateConfig``."""
+    missing_keys = config_class.__required_keys__ - config.keys()
     if missing_keys:
         raise ValueError(f"Missing required configuration parameters: {sorted(missing_keys)}.")
 
-    model_id = config["model_id"]
-    if not isinstance(model_id, str) or not model_id:
+    if "model_id" in config and (not isinstance(config["model_id"], str) or not config["model_id"]):
         raise ValueError("model_id must be a non-empty string")
 
-    validate_config_keys(config, ModelConfig)
+    validate_config_keys(config, config_class)
     validate_config_keys(config.get("connection", {}), ConnectionConfig)
-
-
-def _validate_audio_config(config: AudioConfig) -> None:
-    """Validate shared audio configuration."""
-    validate_config_keys(config, AudioConfig)
-    validate_config_keys(config["input"], AudioStreamConfig)
-    validate_config_keys(config["output"], AudioStreamConfig)
 
 
 def _merge_config(config: Mapping[str, Any], overrides: Mapping[str, Any]) -> dict[str, Any]:

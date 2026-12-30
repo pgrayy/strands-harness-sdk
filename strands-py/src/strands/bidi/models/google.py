@@ -116,7 +116,7 @@ class GoogleGeminiLiveModel(BidiModel, AudioCapable, Restartable):
                 - ``model_id`` is not a non-empty string.
                 - The input sample rate is not positive.
         """
-        _validate_model_config(model_config)
+        _validate_model_config(model_config, ModelConfig)
 
         audio = audio or {}
         validate_config_keys(audio, GoogleGeminiLiveAudioConfig)
@@ -154,12 +154,9 @@ class GoogleGeminiLiveModel(BidiModel, AudioCapable, Restartable):
             **model_config: Configuration overrides.
 
         Raises:
-            ValueError: If any of the following conditions apply:
-
-                - The resulting configuration is missing required fields.
-                - ``model_id`` is not a non-empty string.
+            ValueError: If ``model_id`` is not a non-empty string.
         """
-        _validate_model_config(self._config | model_config)
+        _validate_model_config(model_config, ModelUpdateConfig)
         self._config.update(model_config)
 
     @override

@@ -226,7 +226,7 @@ class BedrockNovaSonicModel(BidiModel, AudioCapable, Restartable):
         if boto_session is not None and region is not None:
             raise ValueError("Cannot specify both 'boto_session' and 'region'")
 
-        _validate_model_config(model_config)
+        _validate_model_config(model_config, ModelConfig)
 
         audio = audio or {}
         validate_config_keys(audio, BedrockNovaSonicAudioConfig)
@@ -270,12 +270,9 @@ class BedrockNovaSonicModel(BidiModel, AudioCapable, Restartable):
             **model_config: Configuration overrides.
 
         Raises:
-            ValueError: If any of the following conditions apply:
-
-                - The resulting configuration is missing required fields.
-                - ``model_id`` is not a non-empty string.
+            ValueError: If ``model_id`` is not a non-empty string.
         """
-        _validate_model_config(self._config | model_config)
+        _validate_model_config(model_config, ModelUpdateConfig)
         self._config.update(model_config)
 
     @override

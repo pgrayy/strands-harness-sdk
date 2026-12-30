@@ -509,6 +509,14 @@ def test_update_config(model):
     assert tru_config == exp_config
 
 
+def test_update_config_warns_only_on_new_keys(boto_session):
+    with pytest.warns(UserWarning, match="parms"):
+        model = nova.BedrockNovaSonicModel(model_id="amazon.nova-2-5-sonic", boto_session=boto_session, parms={})
+
+    with pytest.warns(UserWarning, match=r"parameters: \['conection'\]\."):
+        model.update_config(conection={})
+
+
 @pytest.mark.asyncio
 async def test_start(started_model, client, stream):
     tru_resolve = AsyncBedrockRuntimeConfig.resolve.call_args.kwargs
